@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Second Brain – Dein Wissen als Sternenkarte</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#06070d;color:#eef0f8;line-height:1.55}
+a{color:inherit}
+nav{display:flex;justify-content:space-between;gap:16px;padding:20px 24px;max-width:1040px;margin:auto;font-size:15px}
+nav a{text-decoration:none;opacity:.75}
+header{position:relative;text-align:center;overflow:hidden;padding:0 20px 90px}
+canvas{display:block;width:100%;height:min(56vh,480px)}
+h1{font-size:clamp(40px,8vw,84px);line-height:1.05;letter-spacing:-.03em}
+h1 span{background:linear-gradient(90deg,#ffb36b,#c08bff,#6bc5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{max-width:600px;margin:20px auto 32px;font-size:20px;color:#aab0c8}
+.btn{display:inline-block;border:0;border-radius:99px;padding:14px 30px;font:600 17px inherit;font-family:inherit;background:#fff;color:#06070d;cursor:pointer;text-decoration:none}
+section{max-width:1040px;margin:auto;padding:70px 24px}
+h2{font-size:clamp(28px,4.5vw,44px);letter-spacing:-.02em;margin-bottom:28px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
+.card{background:#10121f;border:1px solid #23263c;border-radius:20px;padding:26px}
+.card h3{font-size:20px;margin-bottom:8px}
+.card p{color:#aab0c8}
+.chat{max-width:640px;margin:auto;display:grid;gap:12px}
+.chat p{padding:14px 20px;border-radius:20px;max-width:85%}
+.q{justify-self:end;background:#4b4fd9}
+.a{background:#181b2d}
+.a b{color:#ffb36b;font-weight:600}
+.price{max-width:420px;margin:auto;text-align:center}
+.big{font-size:60px;font-weight:800;margin:6px 0}
+ul{list-style:none;margin:18px 0 26px;color:#aab0c8}
+li{padding:5px 0}
+footer{text-align:center;padding:30px 20px 50px;color:#777e99;font-size:14px}
+dialog{margin:auto;max-width:360px;border:1px solid #333752;border-radius:20px;background:#12141f;color:#eef0f8;padding:30px;text-align:center}
+dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
+dialog p{color:#aab0c8;margin:10px 0 22px}
+</style>
+</head>
+<body>
+<nav><strong>Second Brain</strong><span><a href="#kann">Funktionen</a> &nbsp;·&nbsp; <a href="#kaufen">Kaufen</a> &nbsp;·&nbsp; <a href="./">Spiel</a></span></nav>
+<header>
+<canvas id="sky" aria-hidden="true"></canvas>
+<h1>Vergiss nichts.<br><span>Sieh alles.</span></h1>
+<p class="sub">Second Brain ist dein persönlicher Wissensspeicher. Jede Idee wird ein Stern in einer 3D-Karte, die um ein Schwarzes Loch kreist.</p>
+<a class="btn" href="#kaufen">Jetzt holen</a>
+</header>
+<section id="kann">
+<h2>Was es kann</h2>
+<div class="grid">
+<div class="card"><h3>🌌 3D-Sternenkarte</h3><p>Flieg durch deine Themen. Ein Klick auf einen Stern öffnet die Seite und zeigt, womit sie verbunden ist.</p></div>
+<div class="card"><h3>💬 Frag dein Wissen</h3><p>Stell eine Frage. Claude sucht in deinen Notizen und nennt die Quellen, die dann in der Karte leuchten.</p></div>
+<div class="card"><h3>🧠 Merkt sich Gespräche</h3><p>Sitzungen mit Claude Code werden automatisch als Seiten gespeichert und kurz zusammengefasst.</p></div>
+<div class="card"><h3>🔎 Alles finden</h3><p>Volltextsuche und eine Übersicht mit deinen letzten Änderungen und den am stärksten vernetzten Seiten.</p></div>
+<div class="card"><h3>🛟 Nichts geht verloren</h3><p>Frühere Versionen lassen sich zurückholen. Gelöschtes liegt 30 Tage im Papierkorb.</p></div>
+<div class="card"><h3>📄 Deine Dateien</h3><p>Alles sind einfache Markdown-Dateien in einem Ordner auf deinem Rechner.</p></div>
+</div>
+</section>
+<section>
+<h2>So klingt das</h2>
+<div class="chat">
+<p class="q">Was war nochmal meine Idee fürs Informatikprojekt?</p>
+<p class="a">Eine App, die den Vertretungsplan als Push-Nachricht schickt. Offen war noch, woher die Daten kommen.<br><b>Quelle: Ideen · Vertretungsplan-App</b></p>
+</div>
+</section>
+<section id="kaufen">
+<h2>Hol dir dein zweites Gehirn</h2>
+<div class="card price">
+<h3>Second Brain</h3>
+<div class="big">29 €</div>
+<p>einmalig</p>
+<ul><li>✓ App für den Mac</li><li>✓ 3D-Karte und Suche</li><li>✓ Anbindung an Claude (eigenes Konto nötig)</li></ul>
+<button class="btn" id="buy">Kaufen</button>
+</div>
+</section>
+<footer>Konzeptseite: Second Brain wird derzeit nicht verkauft. Beispiele und Preis sind erfunden.</footer>
+<dialog id="d"><h3>Noch nicht erhältlich</h3><p>Das ist eine Demo. Es wird nichts bestellt, nichts bezahlt und es werden keine Daten erfasst.</p><form method="dialog"><button class="btn">Alles klar</button></form></dialog>
+<script>
+document.getElementById('buy').onclick=()=>document.getElementById('d').showModal();
+const c=document.getElementById('sky'),x=c.getContext('2d');
+const col=['#ffb36b','#c08bff','#6bc5ff','#ffffff'];
+const stars=Array.from({length:420},(_,i)=>({r:.22+Math.random()**1.6*.9,a:Math.random()*6.283,h:(Math.random()-.5)*.05,s:Math.random()*1.7+.5,c:col[i%4]}));
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(t){
+ const d=devicePixelRatio||1,w=c.clientWidth*d,h=c.clientHeight*d;
+ if(c.width!==Math.round(w)||c.height!==Math.round(h)){c.width=w;c.height=h}
+ x.clearRect(0,0,w,h);
+ const R=Math.min(w*.46,h*.9),cx=w/2,cy=h/2,T=still?0:t/1000,core=R*.15;
+ const pts=stars.map(s=>{const a=s.a+T*.09/s.r;return{s,front:Math.sin(a)>0,x:cx+Math.cos(a)*s.r*R,y:cy+Math.sin(a)*s.r*R*.32+s.h*R}});
+ const dot=p=>{x.fillStyle=p.s.c;x.globalAlpha=.85;x.beginPath();x.arc(p.x,p.y,p.s.s*d,0,7);x.fill()};
+ pts.filter(p=>!p.front).forEach(dot);
+ x.globalAlpha=1;x.fillStyle='#000';x.shadowColor='#ff9d4d';x.shadowBlur=45*d;
+ x.beginPath();x.arc(cx,cy,core,0,7);x.fill();x.shadowBlur=0;x.strokeStyle='#ffd2a0';x.lineWidth=1.5*d;x.stroke();
+ pts.filter(p=>p.front).forEach(dot);x.globalAlpha=1;
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
