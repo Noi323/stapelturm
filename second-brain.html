@@ -3,97 +3,576 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Second Brain – Dein Wissen als Sternenkarte</title>
+<title>Second Brain – Dein Wissen als Universum</title>
+<meta name="description" content="Second Brain macht aus deinen Notizen eine 3D-Sternenkarte um ein Schwarzes Loch. Fragen stellen, Gespräche merken, Tagesplan, iPhone-App. Konzeptseite.">
+<link rel="icon" href="assets/icon.png">
 <style>
+:root{
+ --bg:#050505;--bg2:#0b0a09;--card:#0f0e0c;--line:rgba(255,236,210,.09);--line2:rgba(255,236,210,.16);
+ --ink:#f4eee5;--mut:#a39b90;--dim:#8a8277;--gold:#e9b46c;--gold2:#f7dcae;--glow:rgba(233,180,108,.35);
+ --serif:"New York","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+ --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+}
 *{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#06070d;color:#eef0f8;line-height:1.55}
-a{color:inherit}
-nav{display:flex;justify-content:space-between;gap:16px;padding:20px 24px;max-width:1040px;margin:auto;font-size:15px}
-nav a{text-decoration:none;opacity:.75}
-header{position:relative;text-align:center;overflow:hidden;padding:0 20px 90px}
-canvas{display:block;width:100%;height:min(56vh,480px)}
-h1{font-size:clamp(40px,8vw,84px);line-height:1.05;letter-spacing:-.03em}
-h1 span{background:linear-gradient(90deg,#ffb36b,#c08bff,#6bc5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{max-width:600px;margin:20px auto 32px;font-size:20px;color:#aab0c8}
-.btn{display:inline-block;border:0;border-radius:99px;padding:14px 30px;font:600 17px inherit;font-family:inherit;background:#fff;color:#06070d;cursor:pointer;text-decoration:none}
-section{max-width:1040px;margin:auto;padding:70px 24px}
-h2{font-size:clamp(28px,4.5vw,44px);letter-spacing:-.02em;margin-bottom:28px;text-align:center}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
-.card{background:#10121f;border:1px solid #23263c;border-radius:20px;padding:26px}
-.card h3{font-size:20px;margin-bottom:8px}
-.card p{color:#aab0c8}
-.chat{max-width:640px;margin:auto;display:grid;gap:12px}
-.chat p{padding:14px 20px;border-radius:20px;max-width:85%}
-.q{justify-self:end;background:#4b4fd9}
-.a{background:#181b2d}
-.a b{color:#ffb36b;font-weight:600}
-.price{max-width:420px;margin:auto;text-align:center}
-.big{font-size:60px;font-weight:800;margin:6px 0}
-ul{list-style:none;margin:18px 0 26px;color:#aab0c8}
-li{padding:5px 0}
-footer{text-align:center;padding:30px 20px 50px;color:#777e99;font-size:14px}
-dialog{margin:auto;max-width:360px;border:1px solid #333752;border-radius:20px;background:#12141f;color:#eef0f8;padding:30px;text-align:center}
-dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
-dialog p{color:#aab0c8;margin:10px 0 22px}
+html{background:var(--bg)}
+body{font:17px/1.6 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+::selection{background:var(--gold);color:#000}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pause{position:absolute;right:24px;bottom:24px;z-index:3;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;background:rgba(255,240,220,.06);box-shadow:0 0 0 1px var(--line2) inset;color:var(--mut);font-size:13px}
+.pause:hover{color:var(--ink)}
+.paused .scroll i{animation-play-state:paused}
+.skip{position:absolute;left:-999px;top:8px;background:var(--gold);color:#000;padding:8px 14px;border-radius:8px;z-index:99}
+.skip:focus{left:8px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+.eyebrow{font:600 12px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;line-height:1.05}
+h2{font-size:clamp(38px,5.4vw,68px);margin:18px 0 22px}
+h2 em,h1 em{font-style:italic;color:var(--gold2)}
+.lead{font-size:clamp(18px,1.6vw,21px);color:var(--mut);max-width:620px}
+.center{text-align:center}.center .lead{margin:0 auto}
+section{padding:140px 0;position:relative}
+.rule{height:1px;background:linear-gradient(90deg,transparent,var(--line2),transparent)}
+
+/* nav */
+nav{position:fixed;inset:0 0 auto;z-index:50;transition:background .4s,border-color .4s;border-bottom:1px solid transparent}
+nav.solid{background:rgba(5,5,5,.72);backdrop-filter:saturate(1.4) blur(18px);-webkit-backdrop-filter:saturate(1.4) blur(18px);border-color:var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em}
+.brand img{width:28px;height:28px;border-radius:7px}
+.links{display:flex;gap:30px;font-size:14px;color:var(--mut)}
+.links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:13px 26px;font:600 15px var(--sans);cursor:pointer;transition:transform .25s,box-shadow .25s,background .25s}
+.btn-gold{background:linear-gradient(180deg,#f6d29c,#e2a656);color:#140c02;box-shadow:0 0 0 1px rgba(255,220,170,.4) inset,0 10px 40px -10px var(--glow)}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 0 0 1px rgba(255,220,170,.6) inset,0 16px 50px -10px rgba(233,180,108,.6)}
+.btn-ghost{background:rgba(255,240,220,.06);color:var(--ink);box-shadow:0 0 0 1px var(--line2) inset}
+.btn-ghost:hover{background:rgba(255,240,220,.1)}
+.btn-sm{padding:9px 18px;font-size:14px}
+
+/* hero */
+.hero{padding:max(40vh,320px) 0 8vh;overflow:hidden}
+#sky{position:absolute;inset:0;width:100%;height:100%}
+.hero::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.hero .wrap{position:relative;z-index:2;text-align:center}
+.hero h1{font-size:clamp(48px,7.4vw,104px);margin:22px 0 24px;text-shadow:0 4px 60px #000}
+.hero .lead{margin:0 auto 38px;color:#c3bbaf}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.scroll{margin-top:56px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.scroll i{display:block;width:1px;height:38px;margin:12px auto 0;background:linear-gradient(var(--gold),transparent);animation:drip 2.4s infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* product shot */
+.shot{padding:40px 0 120px}
+.window{position:relative;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line2),0 60px 160px -40px rgba(233,180,108,.28),0 30px 80px -30px #000}
+.bar{display:flex;align-items:center;gap:8px;height:38px;padding:0 16px;background:#141210;border-bottom:1px solid var(--line)}
+.bar i{width:11px;height:11px;border-radius:50%;background:#3a3631}
+.bar span{flex:1;text-align:center;font-size:12px;color:var(--dim);margin-right:50px}
+.window img{width:100%;height:auto;aspect-ratio:1200/717;object-fit:cover}
+.chip{position:absolute;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;font-size:13px;background:rgba(14,13,11,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 0 1px var(--line2);color:#ddd5ca}
+.chip b{color:var(--gold2);font-weight:600}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.c1{left:4%;top:20%}.c2{right:5%;top:36%}.c3{left:50%;bottom:6%;transform:translateX(-50%);min-width:min(420px,80%);justify-content:space-between;padding:12px 16px}
+.c3 kbd{font:12px var(--sans);color:var(--dim);border:1px solid var(--line2);border-radius:5px;padding:1px 6px}
+.caption{margin-top:18px;text-align:center;font-size:13px;color:var(--mut)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{padding:38px 20px;text-align:center;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0}
+.stat b{display:block;font:400 clamp(36px,4vw,52px)/1 var(--serif);color:var(--gold2);margin-bottom:10px}
+.stat span{font-size:14px;color:var(--mut)}
+
+/* problem */
+.scatter{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:46px auto 0;max-width:760px}
+.scatter span{padding:8px 16px;border-radius:99px;font-size:14px;color:var(--dim);box-shadow:0 0 0 1px var(--line) inset;text-decoration:line-through;text-decoration-color:rgba(233,180,108,.5)}
+
+/* feature rows */
+.row{display:grid;grid-template-columns:1fr 1.1fr;gap:80px;align-items:center;padding:70px 0}
+.row.flip .text{order:2}
+.row h3{font-size:clamp(32px,3.6vw,48px);margin:14px 0 18px}
+.row p{color:var(--mut);max-width:460px}
+.ticks{list-style:none;margin-top:26px;display:grid;gap:12px;color:#cfc7bb;font-size:15px}
+.ticks li{display:flex;gap:12px}
+.ticks li::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;border-radius:50%;background:radial-gradient(circle,var(--gold) 0 3px,transparent 4px);box-shadow:0 0 0 1px rgba(233,180,108,.45) inset}
+.mock{position:relative;border-radius:22px;padding:30px;background:radial-gradient(120% 90% at 80% 0%,rgba(233,180,108,.10),transparent 60%),var(--card);box-shadow:0 0 0 1px var(--line) inset,0 40px 100px -50px #000;min-height:380px;display:flex;flex-direction:column;justify-content:center}
+.mlabel{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:16px}
+
+/* chat mock */
+.msg{max-width:86%;padding:13px 18px;border-radius:18px;font-size:15px;line-height:1.5;margin-bottom:12px}
+.me{margin-left:auto;background:#2a2620;border-bottom-right-radius:6px}
+.ai{background:#16140f;box-shadow:0 0 0 1px var(--line) inset;border-bottom-left-radius:6px;color:#ddd5ca}
+.src{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.src span{font-size:12px;padding:5px 10px;border-radius:99px;background:rgba(233,180,108,.12);color:var(--gold2);box-shadow:0 0 0 1px rgba(233,180,108,.3) inset}
+.input{margin-top:10px;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-radius:14px;box-shadow:0 0 0 1px var(--line2) inset;color:var(--dim);font-size:14px}
+
+/* list mock */
+.item{display:flex;gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}
+.ic{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#1a1712;box-shadow:0 0 0 1px var(--line2) inset;color:var(--gold);font-size:16px}
+.item b{display:block;font-weight:600;font-size:15px}
+.item small{color:var(--mut);font-size:13.5px;line-height:1.45;display:block;margin-top:2px}
+.tag{margin-left:auto;align-self:center;font-size:11px;color:var(--dim);white-space:nowrap}
+
+/* day plan */
+.task{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--line);font-size:15px}
+.task:first-of-type{border-top:0}
+.box{flex:none;width:20px;height:20px;border-radius:6px;box-shadow:0 0 0 1.5px var(--line2) inset}
+.done .box{background:var(--gold);box-shadow:none;position:relative}
+.done .box::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #140c02;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.done span{color:var(--dim);text-decoration:line-through}
+.time{font-variant-numeric:tabular-nums;color:var(--gold2);width:46px;font-size:14px}
+.tabs{display:flex;gap:6px;margin-bottom:18px}
+.tabs span{font-size:13px;padding:6px 14px;border-radius:99px;color:var(--mut);box-shadow:0 0 0 1px var(--line) inset}
+.tabs .on{background:var(--ink);color:#000;box-shadow:none;font-weight:600}
+.sync{margin-top:18px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+
+/* versions */
+.ver{position:relative;padding-left:26px}
+.ver::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:1px;background:var(--line2)}
+.v{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;font-size:15px}
+.v::before{content:"";position:absolute;left:-26px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 1.5px var(--line2) inset}
+.v.now::before{background:var(--gold);box-shadow:0 0 14px var(--gold)}
+.v small{color:var(--dim);font-size:13px;display:block}
+.v a{font-size:13px;color:var(--gold2);white-space:nowrap}
+.trash{margin-top:16px;padding:14px 16px;border-radius:14px;background:rgba(233,180,108,.06);box-shadow:0 0 0 1px rgba(233,180,108,.2) inset;font-size:14px;color:#d9cdbb}
+
+/* phone */
+.phonewrap{margin-top:56px;display:flex;justify-content:center;align-items:center;min-height:520px;background:radial-gradient(60% 60% at 50% 50%,rgba(233,180,108,.14),transparent 70%)}
+.phone{width:262px;height:540px;border-radius:46px;padding:12px;background:#1b1916;box-shadow:0 0 0 1px #3a352e inset,0 0 0 2px #0b0a09,0 50px 100px -30px #000}
+.screen{position:relative;height:100%;border-radius:36px;overflow:hidden;background:radial-gradient(90% 60% at 50% 38%,#1d1409,#050505 70%);display:flex;flex-direction:column;align-items:center}
+.island{width:86px;height:24px;border-radius:99px;background:#000;margin-top:10px}
+.screen h4{font:400 26px var(--serif);margin-top:56px}
+.screen p{font-size:12.5px;color:var(--mut);margin-top:6px}
+.mic{margin-top:46px;width:108px;height:108px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#f6d29c,#c98a3c);box-shadow:0 0 0 14px rgba(233,180,108,.12),0 0 0 30px rgba(233,180,108,.06),0 0 60px rgba(233,180,108,.5)}
+.mic svg{width:38px;height:38px}
+.kinds{display:flex;gap:6px;margin-top:48px}
+.kinds span{font-size:11px;padding:5px 10px;border-radius:99px;box-shadow:0 0 0 1px var(--line2) inset;color:var(--mut)}
+.kinds .on{color:var(--gold2);box-shadow:0 0 0 1px rgba(233,180,108,.5) inset}
+.tabbar{position:absolute;inset:auto 0 0;display:flex;justify-content:space-around;padding:12px 10px 22px;border-top:1px solid var(--line);background:rgba(10,9,8,.8);font-size:10.5px;color:var(--dim)}
+.tabbar .on{color:var(--gold)}
+
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:60px}
+.cell{grid-column:span 2;padding:30px;border-radius:22px;background:var(--card);box-shadow:0 0 0 1px var(--line) inset;transition:box-shadow .3s,transform .3s}
+.cell:hover{box-shadow:0 0 0 1px var(--line2) inset;transform:translateY(-2px)}
+.cell.w3{grid-column:span 3}
+.cell h3{font:600 18px/1.3 var(--sans);letter-spacing:-.01em;margin:18px 0 8px}
+.cell p{font-size:15px;color:var(--mut)}
+.cell .ic{width:44px;height:44px}
+.ic svg{width:20px;height:20px}.tabbar svg{width:20px;height:20px;display:block;margin:0 auto 3px}
+.mock.map{padding:0;overflow:hidden;min-height:400px}.mock.map img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:32% 12%;transform:scale(1.7);transform-origin:32% 12%}
+.mock.map .chip{z-index:1}
+.cell.w6{grid-column:span 6;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.flow{display:grid;gap:10px}.flow div{display:flex;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:12px;background:#15130f;box-shadow:0 0 0 1px var(--line2) inset;font:13px ui-monospace,Menlo,Consolas,monospace;color:#ddd5ca}.flow span{color:var(--gold2)}
+.keys{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.keys kbd{font:500 13px var(--sans);padding:6px 10px;border-radius:8px;background:#1a1712;box-shadow:0 0 0 1px var(--line2) inset,0 2px 0 #000;color:#ddd5ca}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:60px;counter-reset:s}
+.step{padding:36px 30px;border-radius:22px;box-shadow:0 0 0 1px var(--line) inset}
+.step::before{counter-increment:s;content:"0" counter(s);font:italic 400 46px/1 var(--serif);color:var(--gold)}
+.step h3{font:600 19px var(--sans);margin:22px 0 8px;letter-spacing:-.01em}
+.step p{color:var(--mut);font-size:15px}
+
+/* privacy */
+.privacy{border-radius:32px;padding:80px 60px;background:radial-gradient(80% 120% at 50% 0%,rgba(233,180,108,.13),transparent 60%),var(--bg2);box-shadow:0 0 0 1px var(--line) inset;display:grid;grid-template-columns:1.1fr 1fr;gap:60px;align-items:center}
+.privacy h2{font-size:clamp(34px,4.4vw,56px)}
+.plist{display:grid;gap:14px}
+.plist div{padding:18px 20px;border-radius:16px;background:rgba(0,0,0,.35);box-shadow:0 0 0 1px var(--line) inset}
+.plist b{display:block;font-size:15px;margin-bottom:2px}
+.plist span{font-size:14px;color:var(--mut)}
+
+/* pricing */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:60px;align-items:stretch}
+.plan{position:relative;text-align:left;display:flex;flex-direction:column;padding:36px 32px;border-radius:26px;background:var(--card);box-shadow:0 0 0 1px var(--line) inset}
+.plan.best{background:radial-gradient(100% 60% at 50% 0%,rgba(233,180,108,.16),transparent 70%),#12100c;box-shadow:0 0 0 1px rgba(233,180,108,.45) inset,0 40px 100px -40px rgba(233,180,108,.35)}
+.badge{position:absolute;top:-12px;left:32px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border-radius:99px;background:var(--gold);color:#140c02;}
+.plan h3{font:600 20px var(--sans)}
+.plan .for{color:var(--mut);font-size:14px;margin-top:4px;min-height:42px}
+.amount{font:400 64px/1 var(--serif);margin:26px 0 4px}
+.amount small{font:15px var(--sans);color:var(--mut);margin-left:6px}
+.plan ul{align-content:start;list-style:none;margin:26px 0 32px;display:grid;gap:11px;font-size:15px;color:#cfc7bb;flex:1}
+.plan li{display:flex;gap:10px}
+.plan li::before{content:"✓";color:var(--gold)}
+.plan li.no{color:var(--dim)}.plan li.no::before{content:"–";color:var(--dim)}
+.plan .btn{justify-content:center}
+.note{margin-top:22px;text-align:center;font-size:13px;color:var(--dim)}
+
+/* faq */
+.faq{max-width:780px;margin:56px auto 0}
+details{border-top:1px solid var(--line)}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;padding:24px 0;font-size:18px;font-weight:500}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font:300 26px/1 var(--sans);color:var(--gold);transition:transform .3s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{padding:0 0 26px;color:var(--mut);max-width:680px}
+
+/* final */
+.final{text-align:center;padding:170px 0 150px;overflow:hidden}
+.final img{width:120px;height:120px;margin:0 auto 34px;border-radius:28px;box-shadow:0 30px 90px -20px rgba(233,180,108,.55)}
+.final h2{font-size:clamp(44px,7vw,92px)}
+footer{border-top:1px solid var(--line);padding:40px 0 60px;font-size:13px;color:var(--dim)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+/* dialog */
+dialog{margin:auto;max-width:420px;width:calc(100% - 40px);border:0;border-radius:24px;background:#12100d;color:var(--ink);padding:40px 34px;text-align:center;box-shadow:0 0 0 1px var(--line2),0 40px 120px -20px #000}
+dialog::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+dialog img{width:64px;height:64px;border-radius:15px;margin:0 auto 20px}
+dialog h3{font-size:30px;margin-bottom:12px}
+dialog p{color:var(--mut);font-size:15px;margin-bottom:26px}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(28px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.scroll i{animation:none}html{scroll-behavior:auto}}
+
+@media (max-width:900px){
+ .cell.w6{grid-column:auto;grid-template-columns:1fr;gap:24px}
+ section{padding:96px 0}
+ .links{display:none}
+ .row,.privacy{grid-template-columns:1fr;gap:40px}
+ .row.flip .text{order:0}
+ .bento{grid-template-columns:minmax(0,1fr)}.cell,.cell.w3{grid-column:auto}
+ .steps,.plans{grid-template-columns:1fr}.plan.best{order:-1;margin-top:12px}
+ .stats{grid-template-columns:1fr 1fr}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}
+ .privacy{padding:50px 26px}
+ .c1,.c2{display:none}
+ .mock{padding:24px;min-height:0}
+}
+@media (max-width:520px){.wrap{padding:0 20px}.c3{display:none}.hero h1{margin-top:16px}}
 </style>
 </head>
 <body>
-<nav><strong>Second Brain</strong><span><a href="#kann">Funktionen</a> &nbsp;·&nbsp; <a href="#kaufen">Kaufen</a> &nbsp;·&nbsp; <a href="./">Spiel</a></span></nav>
-<header>
-<canvas id="sky" aria-hidden="true"></canvas>
-<h1>Vergiss nichts.<br><span>Sieh alles.</span></h1>
-<p class="sub">Second Brain ist dein persönlicher Wissensspeicher. Jede Idee wird ein Stern in einer 3D-Karte, die um ein Schwarzes Loch kreist.</p>
-<a class="btn" href="#kaufen">Jetzt holen</a>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+
+<nav id="nav" aria-label="Hauptnavigation">
+ <div class="wrap">
+  <a class="brand" href="#top"><img src="assets/icon.png" alt="" width="28" height="28">Second Brain</a>
+  <div class="links"><a href="#funktionen">Funktionen</a><a href="#iphone">iPhone</a><a href="#privat">Privatsphäre</a><a href="#preise">Preise</a><a href="#fragen">FAQ</a></div>
+  <a class="btn btn-gold btn-sm" href="#preise">Kaufen</a>
+ </div>
+</nav>
+
+<header class="hero" id="top">
+ <canvas id="sky" aria-hidden="true"></canvas>
+ <button class="pause" id="pause" aria-pressed="false" aria-label="Animation anhalten">❚❚</button>
+ <div class="wrap">
+  <p class="eyebrow">Für Mac &amp; iPhone</p>
+  <h1>Dein Wissen.<br><em>Als Universum.</em></h1>
+  <p class="lead">Second Brain verwandelt deine Notizen, Ideen und Gespräche in eine lebendige 3D-Sternenkarte um ein Schwarzes Loch. Und es beantwortet dir jede Frage dazu.</p>
+  <div class="cta"><a class="btn btn-gold" href="#preise">Jetzt holen – ab 29 €</a><a class="btn btn-ghost" href="#funktionen">Entdecken</a></div>
+  <p class="scroll" aria-hidden="true">Scrollen<i></i></p>
+ </div>
 </header>
-<section id="kann">
-<h2>Was es kann</h2>
-<div class="grid">
-<div class="card"><h3>🌌 3D-Sternenkarte</h3><p>Flieg durch deine Themen. Ein Klick auf einen Stern öffnet die Seite und zeigt, womit sie verbunden ist.</p></div>
-<div class="card"><h3>💬 Frag dein Wissen</h3><p>Stell eine Frage. Claude sucht in deinen Notizen und nennt die Quellen, die dann in der Karte leuchten.</p></div>
-<div class="card"><h3>🧠 Merkt sich Gespräche</h3><p>Sitzungen mit Claude Code werden automatisch als Seiten gespeichert und kurz zusammengefasst.</p></div>
-<div class="card"><h3>🔎 Alles finden</h3><p>Volltextsuche und eine Übersicht mit deinen letzten Änderungen und den am stärksten vernetzten Seiten.</p></div>
-<div class="card"><h3>🛟 Nichts geht verloren</h3><p>Frühere Versionen lassen sich zurückholen. Gelöschtes liegt 30 Tage im Papierkorb.</p></div>
-<div class="card"><h3>📄 Deine Dateien</h3><p>Alles sind einfache Markdown-Dateien in einem Ordner auf deinem Rechner.</p></div>
+
+<main id="main">
+
+<div class="wrap shot">
+ <div class="window rv">
+  <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>Second Brain</span></div>
+  <img src="assets/karte.jpg" alt="Die echte Sternenkarte von Second Brain: ein leuchtendes Schwarzes Loch in der Mitte, darum Sternbilder aus verbundenen Notizen und Umlaufbahnen." width="1200" height="717" loading="lazy">
+  <div class="chip c1" aria-hidden="true"><span class="dot"></span><b>Ideen</b> · Sternbild</div>
+  <div class="chip c2" aria-hidden="true"><span class="dot"></span><b>Projekte</b> · Sternbild</div>
+  <div class="chip c3" aria-hidden="true"><span>Frag dein Second Brain …</span><kbd>K</kbd></div>
+ </div>
+ <p class="caption">Echte Aufnahme der Karte. Jeder Lichtpunkt ist eine Idee, jede Linie eine Verbindung.</p>
 </div>
+
+<div class="wrap">
+ <div class="stats rv">
+  <div class="stat"><b>0</b><span>fremde Server für deine Notizen</span></div>
+  <div class="stat"><b>.md</b><span>offene Dateien, für immer lesbar</span></div>
+  <div class="stat"><b>⌘K</b><span>bis zu jeder Antwort</span></div>
+  <div class="stat"><b>2</b><span>Geräte: Mac &amp; iPhone</span></div>
+ </div>
+</div>
+
+<section class="center">
+ <div class="wrap rv">
+  <p class="eyebrow">Das Problem</p>
+  <h2>Gute Gedanken<br><em>verschwinden.</em></h2>
+  <p class="lead">Eine Idee im Chat, ein Termin auf einem Zettel, ein Plan in einer App, die du nie wieder öffnest. Dein Wissen ist überall verstreut. Second Brain bringt es an einen Ort, an dem du es wirklich wiederfindest.</p>
+  <div class="scatter" aria-hidden="true"><span>Notizen-App</span><span>Chatverläufe</span><span>Screenshots</span><span>Zettel</span><span>Sprachmemos</span><span>17 offene Tabs</span><span>„Ich schreib's mir später auf“</span></div>
+ </div>
 </section>
+
+<div class="rule"></div>
+
+<section id="funktionen">
+ <div class="wrap">
+  <div class="center rv">
+   <p class="eyebrow">Funktionen</p>
+   <h2>Ein Gehirn,<br><em>das mitdenkt.</em></h2>
+  </div>
+
+  <div class="row rv">
+   <div class="text">
+    <p class="eyebrow">Die Karte</p>
+    <h3>Flieg durch <em>deine Gedanken.</em></h3>
+    <p>Jede Seite wird zum Stern, jedes Thema zum Sternbild. Klick auf eine Gruppe und die Kamera fliegt hin. Klick auf einen Stern und die Seite öffnet sich, mit leuchtenden Linien zu allem, was dazugehört.</p>
+    <ul class="ticks"><li>Schwarzes Loch mit echter Lichtablenkung</li><li>Gruppen kreisen in eigenen Umlaufbahnen</li><li>Aktualisiert sich live, sobald sich eine Notiz ändert</li></ul>
+   </div>
+   <div class="mock map" aria-hidden="true"><img src="assets/karte.jpg" alt="" loading="lazy"><div class="chip" style="left:24px;bottom:24px"><span class="dot"></span><b>Ideen</b> · ein Sternbild aus verbundenen Notizen</div></div>
+  </div>
+
+  <div class="row flip rv">
+   <div class="text">
+    <p class="eyebrow">Fragen</p>
+    <h3>Frag dein Wissen. <em>Es antwortet.</em></h3>
+    <p>Tipp auf <b>K</b> und stell eine Frage in normalen Worten. Claude durchsucht deine Notizen, antwortet in Sekunden und nennt die Quellen. Ein Klick darauf, und die Sterne leuchten in der Karte auf.</p>
+    <ul class="ticks"><li>Antworten mit klickbaren Quellen</li><li>Jede Unterhaltung wird selbst zur Seite</li><li>Läuft über dein eigenes Claude-Konto</li></ul>
+   </div>
+   <div class="mock" aria-hidden="true">
+    <div class="msg me">Was war nochmal meine Idee fürs Informatikprojekt?</div>
+    <div class="msg ai">Eine App, die Änderungen im Vertretungsplan als Push-Nachricht schickt. Offen war noch, woher die Daten kommen.
+     <div class="src"><span>Ideen · Vertretungsplan</span><span>Schule · Informatik</span></div></div>
+    <div class="input"><span>Frag dein Second Brain …</span><span>↵</span></div>
+   </div>
+  </div>
+
+  <div class="row rv">
+   <div class="text">
+    <p class="eyebrow">Gedächtnis</p>
+    <h3>Vergisst <em>kein Gespräch.</em></h3>
+    <p>Jede Sitzung mit Claude wird automatisch gespeichert, mit einer kurzen Zusammenfassung und dem ganzen Verlauf. Sag einfach „merk dir das“, und Second Brain legt es an der richtigen Stelle ab.</p>
+    <ul class="ticks"><li>Automatische Kurzfassungen</li><li>Erwähnte Seiten werden von selbst verlinkt</li><li>Ähnliches wird ergänzt statt doppelt angelegt</li></ul>
+   </div>
+   <div class="mock" aria-hidden="true">
+    <p class="mlabel">Gespräche</p>
+    <div class="item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><div><b>Gym-Plan überarbeitet</b><small>Push/Pull auf 5 Tage umgestellt, Beinteil verlängert.</small></div><span class="tag">vor 2 Std.</span></div>
+    <div class="item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><div><b>Referat Klimawandel</b><small>Gliederung steht, Quellen fehlen noch für Teil 3.</small></div><span class="tag">gestern</span></div>
+    <div class="item"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span><div><b>Geschenkidee</b><small>Merken: Konzertkarten, Budget 60 €.</small></div><span class="tag">Mo.</span></div>
+   </div>
+  </div>
+
+  <div class="row flip rv">
+   <div class="text">
+    <p class="eyebrow">Tagesplan</p>
+    <h3>Dein Tag. <em>Auch auf dem iPhone.</em></h3>
+    <p>Sag „morgen um 9 Zahnarzt“, und es steht im Plan. Mehrere Dinge in einem Satz zerlegt Claude von selbst. Offenes wandert auf den nächsten Tag, und alles landet als Erinnerung auf deinem iPhone.</p>
+    <ul class="ticks"><li>Versteht „um 9“, „14:30“ oder „abends“</li><li>Abgleich mit Apple Erinnerungen in beide Richtungen</li><li>Nichts fällt durch: Unerledigtes zieht mit</li></ul>
+   </div>
+   <div class="mock" aria-hidden="true">
+    <div class="tabs"><span class="on">Heute</span><span>Morgen</span></div>
+    <div class="task done"><i class="box"></i><span class="time">07:30</span><span>Gym – Push Day</span></div>
+    <div class="task"><i class="box"></i><span class="time">14:00</span><span>Physik lernen</span></div>
+    <div class="task"><i class="box"></i><span class="time">16:00</span><span>Mathe-Hausaufgabe</span></div>
+    <div class="task"><i class="box"></i><span class="time">↪</span><span>Buch zurückgeben</span></div>
+    <div class="sync"><span class="dot"></span>Mit Erinnerungen auf dem iPhone abgeglichen</div>
+   </div>
+  </div>
+
+  <div class="row rv">
+   <div class="text">
+    <p class="eyebrow">Sicherheit</p>
+    <h3>Nichts geht <em>je verloren.</em></h3>
+    <p>Jede Änderung wird als Version gesichert. Ein Klick holt den alten Stand zurück. Gelöschtes liegt 30 Tage im Papierkorb, und bei wichtigen Seiten sagt Second Brain dir ausdrücklich Bescheid.</p>
+    <ul class="ticks"><li>Versionsverlauf für jede Seite</li><li>30 Tage Papierkorb</li><li>Warnung bevor Wichtiges verschwindet</li></ul>
+   </div>
+   <div class="mock" aria-hidden="true">
+    <p class="mlabel">Verlauf · Informatik-Projekt</p>
+    <div class="ver">
+     <div class="v now"><div>Aktueller Stand<small>heute, 11:42</small></div></div>
+     <div class="v"><div>Abschnitt „Datenquelle“ ergänzt<small>gestern, 19:03</small></div><a>Zurückholen</a></div>
+     <div class="v"><div>Seite angelegt<small>28. Nov.</small></div><a>Zurückholen</a></div>
+    </div>
+    <div class="trash">2 Seiten im Papierkorb · noch 27 Tage wiederherstellbar</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="iphone" class="center" style="padding-top:60px">
+ <div class="wrap">
+  <div class="rv">
+   <p class="eyebrow">iPhone-App</p>
+   <h2>Immer dabei.<br><em>Einfach reinsprechen.</em></h2>
+   <p class="lead">Karte, Tagesplan, Fragen und Merken in vier Tabs. Die Spracherkennung läuft direkt auf dem iPhone, kein Ton verlässt dein Gerät. Antworten kann es dir vorlesen.</p>
+  </div>
+  <div class="phonewrap rv" aria-hidden="true">
+   <div class="phone"><div class="screen">
+    <div class="island"></div>
+    <h4>Merken</h4><p>Sag einfach, was du nicht vergessen willst.</p>
+    <div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="#140c02" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+    <div class="kinds"><span class="on">Idee</span><span>Aufgabe</span><span>Wissen</span></div>
+    <div class="tabbar"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/></svg>Karte</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Heute</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Fragen</span><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Merken</span></div>
+   </div></div>
+  </div>
+ </div>
+</section>
+
+<div class="rule"></div>
+
 <section>
-<h2>So klingt das</h2>
-<div class="chat">
-<p class="q">Was war nochmal meine Idee fürs Informatikprojekt?</p>
-<p class="a">Eine App, die den Vertretungsplan als Push-Nachricht schickt. Offen war noch, woher die Daten kommen.<br><b>Quelle: Ideen · Vertretungsplan-App</b></p>
-</div>
+ <div class="wrap">
+  <div class="center rv">
+   <p class="eyebrow">Und noch mehr</p>
+   <h2>Bis ins <em>Detail.</em></h2>
+  </div>
+  <div class="bento">
+   <div class="cell w6 rv"><div><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.3 7l7.3.7M16.6 10l-5.3 6M7 8.3l2.2 7.4"/></svg></span><h3>Direkt mit Claude verbunden</h3><p>Claude kann dein Second Brain selbst lesen und beschreiben: suchen, Seiten anlegen, Aufgaben eintragen. Inhalte, die nach Passwort oder Schlüssel aussehen, werden abgelehnt.</p></div>
+    <div class="flow" aria-hidden="true"><div>suchen("Informatik")<span>3 Treffer</span></div><div>seite_anlegen("Datenquelle")<span>angelegt</span></div><div>aufgabe_hinzufuegen("Mo 14:00")<span>im Tagesplan</span></div></div></div>
+   <div class="cell rv"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></span><h3>Volltextsuche</h3><p>Drück <b>/</b> und finde jedes Wort in jeder Notiz, auch tief in alten Gesprächen.</p></div>
+   <div class="cell rv"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><h3>Automatische Links</h3><p>Nennst du eine Seite, wird sie verlinkt. Die Karte zeichnet die Verbindung.</p></div>
+   <div class="cell rv"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l7-7M14 4l6 6-5 5-6-6zM9 9l-4 9 9-4"/></svg></span><h3>Aufräumen</h3><p>Findet Doppeltes und Veraltetes und schlägt vor, was zusammengehört.</p></div>
+   <div class="cell w3 rv"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z"/></svg></span><h3>Gebaut für die Tastatur</h3><p>Die Mac-App lässt sich komplett per Kürzel steuern.</p><div class="keys"><kbd>⌘K Fragen</kbd><kbd>⌘T Heute</kbd><kbd>⌘F Suche</kbd><kbd>⌘0 Übersicht</kbd></div></div>
+   <div class="cell w3 rv"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><h3>Einfaches Markdown</h3><p>Alles sind normale Textdateien in einem Ordner. Öffne sie mit jedem Editor oder mit Obsidian.</p></div>
+  </div>
+ </div>
 </section>
-<section id="kaufen">
-<h2>Hol dir dein zweites Gehirn</h2>
-<div class="card price">
-<h3>Second Brain</h3>
-<div class="big">29 €</div>
-<p>einmalig</p>
-<ul><li>✓ App für den Mac</li><li>✓ 3D-Karte und Suche</li><li>✓ Anbindung an Claude (eigenes Konto nötig)</li></ul>
-<button class="btn" id="buy">Kaufen</button>
-</div>
+
+<section class="center" style="padding-top:40px">
+ <div class="wrap">
+  <div class="rv"><p class="eyebrow">So einfach</p><h2>In drei Schritten<br><em>startklar.</em></h2></div>
+  <div class="steps">
+   <div class="step rv"><h3>Installieren</h3><p>Mac-App öffnen. Sie startet alles Nötige selbst, im Hintergrund.</p></div>
+   <div class="step rv"><h3>Verbinden</h3><p>Mit deinem Claude-Konto anmelden und auf Wunsch die iPhone-App koppeln.</p></div>
+   <div class="step rv"><h3>Loslegen</h3><p>Sprechen, schreiben, fragen. Deine Karte wächst mit jedem Gedanken.</p></div>
+  </div>
+ </div>
 </section>
-<footer>Konzeptseite: Second Brain wird derzeit nicht verkauft. Beispiele und Preis sind erfunden.</footer>
-<dialog id="d"><h3>Noch nicht erhältlich</h3><p>Das ist eine Demo. Es wird nichts bestellt, nichts bezahlt und es werden keine Daten erfasst.</p><form method="dialog"><button class="btn">Alles klar</button></form></dialog>
+
+<section id="privat" style="padding-top:40px">
+ <div class="wrap">
+  <div class="privacy rv">
+   <div>
+    <p class="eyebrow">Privatsphäre</p>
+    <h2>Deine Gedanken<br><em>gehören dir.</em></h2>
+    <p class="lead">Kein Konto bei uns, keine fremde Cloud für deine Notizen. Alles liegt als Dateien auf deinem Mac.</p>
+   </div>
+   <div class="plist">
+    <div><b>Lokal gespeichert</b><span>Deine Notizen bleiben in einem Ordner auf deinem Mac.</span></div>
+    <div><b>Sprache auf dem Gerät</b><span>Die Spracherkennung auf dem iPhone sendet keinen Ton weg.</span></div>
+    <div><b>Nur das Nötige</b><span>Erst wenn du fragst, gehen passende Ausschnitte an Claude.</span></div>
+    <div><b>Kein Schlüssel-Speicher</b><span>Inhalte, die nach Passwort oder Schlüssel aussehen, werden abgelehnt.</span></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="preise" class="center">
+ <div class="wrap">
+  <div class="rv"><p class="eyebrow">Preise</p><h2>Einmal zahlen.<br><em>Für immer behalten.</em></h2><p class="lead">Kein Abo für die App. Für Fragen und Zusammenfassungen nutzt du dein eigenes Claude-Konto.</p></div>
+  <div class="plans">
+   <div class="plan rv"><h3>Basis</h3><p class="for">Die Karte und dein Wissen, sauber organisiert.</p><div class="amount">29 €<small>einmalig</small></div>
+    <ul><li>Mac-App mit 3D-Karte</li><li>Volltextsuche und Übersicht</li><li>Versionen und Papierkorb</li><li>Markdown, Obsidian-kompatibel</li><li class="no"><span class="sr">Nicht enthalten: </span>Fragen an Claude</li><li class="no"><span class="sr">Nicht enthalten: </span>iPhone-App</li></ul>
+    <button class="btn btn-ghost buy" data-plan="Basis">Basis kaufen</button></div>
+   <div class="plan best rv"><span class="badge">Beliebt</span><h3>Pro</h3><p class="for">Das komplette zweite Gehirn, mit Claude und iPhone.</p><div class="amount">49 €<small>einmalig</small></div>
+    <ul><li>Alles aus Basis</li><li>Fragen mit Quellen</li><li>Gespräche automatisch merken</li><li>Tagesplan mit iPhone-Erinnerungen</li><li>iPhone-App mit Sprache</li><li>Direkte Claude-Anbindung</li></ul>
+    <button class="btn btn-gold buy" data-plan="Pro">Pro kaufen</button></div>
+   <div class="plan rv"><h3>Familie</h3><p class="for">Pro für bis zu fünf Personen, jede mit eigener Karte.</p><div class="amount">79 €<small>einmalig</small></div>
+    <ul><li>Alles aus Pro</li><li>Bis zu 5 Macs</li><li>Getrennte, private Karten</li><li>Alle Updates inklusive</li></ul>
+    <button class="btn btn-ghost buy" data-plan="Familie">Familie kaufen</button></div>
+  </div>
+  <p class="note">Konzept: Preise und Pakete sind erfunden. Es gibt hier nichts zu kaufen.</p>
+ </div>
+</section>
+
+<section id="fragen" style="padding-top:40px">
+ <div class="wrap">
+  <div class="center rv"><p class="eyebrow">FAQ</p><h2>Gute <em>Fragen.</em></h2></div>
+  <div class="faq rv">
+   <details><summary>Brauche ich ein Claude-Konto?</summary><p>Für Karte, Suche und Notizen nicht. Für Fragen, Kurzfassungen und das Zerlegen von Sätzen im Tagesplan ja: Second Brain nutzt dein eigenes Claude-Abo oder einen API-Schlüssel.</p></details>
+   <details><summary>Läuft es auch auf Windows?</summary><p>Nein. Second Brain gibt es für den Mac und das iPhone. Die Karte lässt sich aber im Browser öffnen, wenn der Mac läuft.</p></details>
+   <details><summary>Wo liegen meine Daten?</summary><p>In einem normalen Ordner auf deinem Mac, als Markdown-Dateien. Du kannst sie jederzeit selbst öffnen, sichern oder mit Obsidian bearbeiten.</p></details>
+   <details><summary>Was passiert, wenn ich aus Versehen etwas lösche?</summary><p>Es landet 30 Tage im Papierkorb. Zusätzlich ist jede frühere Version gesichert und mit einem Klick zurückholbar.</p></details>
+   <details><summary>Kann ich Second Brain jetzt kaufen?</summary><p>Nein. Das ist eine Konzeptseite für ein privates Projekt. Die Kaufen-Knöpfe sind nur Demo, es wird nichts bestellt und nichts bezahlt.</p></details>
+  </div>
+ </div>
+</section>
+
+<section class="final">
+ <div class="wrap rv">
+  <img src="assets/icon.png" alt="" width="120" height="120">
+  <h2>Hör auf zu vergessen.<br><em>Fang an zu sehen.</em></h2>
+  <div class="cta" style="margin-top:38px"><a class="btn btn-gold" href="#preise">Second Brain holen</a><a class="btn btn-ghost" href="#funktionen">Nochmal ansehen</a></div>
+ </div>
+</section>
+
+</main>
+
+<footer>
+ <div class="wrap"><span>© 2026 Second Brain · Konzeptseite, kein echtes Angebot. Beispiele und Preise sind erfunden.</span><span><a href="./">Stapelturm spielen</a></span></div>
+</footer>
+
+<dialog id="d" aria-labelledby="dt">
+ <img src="assets/icon.png" alt="">
+ <h3 id="dt">Noch nicht erhältlich</h3>
+ <p id="dp">Das ist eine Demo. Es wird nichts bestellt, nichts bezahlt und es werden keine Daten erfasst.</p>
+ <form method="dialog"><button class="btn btn-gold">Verstanden</button></form>
+</dialog>
+
 <script>
-document.getElementById('buy').onclick=()=>document.getElementById('d').showModal();
-const c=document.getElementById('sky'),x=c.getContext('2d');
-const col=['#ffb36b','#c08bff','#6bc5ff','#ffffff'];
-const stars=Array.from({length:420},(_,i)=>({r:.22+Math.random()**1.6*.9,a:Math.random()*6.283,h:(Math.random()-.5)*.05,s:Math.random()*1.7+.5,c:col[i%4]}));
+// Kaufen = nur Demo
+const dlg=document.getElementById('d');
+document.querySelectorAll('.buy').forEach(b=>b.addEventListener('click',()=>{
+ document.getElementById('dp').textContent='„'+b.dataset.plan+'“ ist eine Demo. Es wird nichts bestellt, nichts bezahlt und es werden keine Daten erfasst.';
+ dlg.showModal();
+}));
+// Navigation wird beim Scrollen fest
+const nav=document.getElementById('nav');
+const onScroll=()=>nav.classList.toggle('solid',scrollY>40);
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+// Einblenden beim Scrollen
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+document.querySelectorAll('.rv').forEach(el=>still?el.classList.add('in'):io.observe(el));
+
+// Schwarzes Loch
+const c=document.getElementById('sky'),x=c.getContext('2d');
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const bg=Array.from({length:520},()=>({x:Math.random(),y:Math.random(),r:Math.random()**3*1.4+.3,t:rnd(0,6.3)}));
+const disk=Array.from({length:1400},()=>{const r=Math.random()**1.8;return{r:1.35+r*3.4,a:rnd(0,6.283),s:rnd(.4,1.6),w:Math.random()}});
+let mx=0,my=0,tmx=0,tmy=0,W=0,H=0,D=1;
+addEventListener('pointermove',e=>{tmx=e.clientX/innerWidth-.5;tmy=e.clientY/innerHeight-.5},{passive:true});
+function size(){D=Math.min(devicePixelRatio||1,2);W=c.clientWidth*D;H=c.clientHeight*D;c.width=W;c.height=H}
+addEventListener('resize',size);size();
+let visible=true,paused=still;const pb=document.getElementById('pause');
+const setP=v=>{paused=v;pb.setAttribute('aria-pressed',v);pb.setAttribute('aria-label',v?'Animation fortsetzen':'Animation anhalten');pb.textContent=v?'▶':'❚❚';document.body.classList.toggle('paused',v);if(!v)requestAnimationFrame(frame)};
+pb.onclick=()=>setP(!paused);if(still)pb.hidden=true;
+new IntersectionObserver(e=>visible=e[0].isIntersecting).observe(c);
 function frame(t){
- const d=devicePixelRatio||1,w=c.clientWidth*d,h=c.clientHeight*d;
- if(c.width!==Math.round(w)||c.height!==Math.round(h)){c.width=w;c.height=h}
- x.clearRect(0,0,w,h);
- const R=Math.min(w*.46,h*.9),cx=w/2,cy=h/2,T=still?0:t/1000,core=R*.15;
- const pts=stars.map(s=>{const a=s.a+T*.09/s.r;return{s,front:Math.sin(a)>0,x:cx+Math.cos(a)*s.r*R,y:cy+Math.sin(a)*s.r*R*.32+s.h*R}});
- const dot=p=>{x.fillStyle=p.s.c;x.globalAlpha=.85;x.beginPath();x.arc(p.x,p.y,p.s.s*d,0,7);x.fill()};
- pts.filter(p=>!p.front).forEach(dot);
- x.globalAlpha=1;x.fillStyle='#000';x.shadowColor='#ff9d4d';x.shadowBlur=45*d;
- x.beginPath();x.arc(cx,cy,core,0,7);x.fill();x.shadowBlur=0;x.strokeStyle='#ffd2a0';x.lineWidth=1.5*d;x.stroke();
- pts.filter(p=>p.front).forEach(dot);x.globalAlpha=1;
- requestAnimationFrame(frame);
+ if(!paused)requestAnimationFrame(frame);
+ if(!visible)return;
+ const T=still?0:t/1000;
+ mx+=(tmx-mx)*.04;my+=(tmy-my)*.04;
+ x.fillStyle='#050505';x.fillRect(0,0,W,H);
+ // Sterne
+ for(const s of bg){const tw=.55+.45*Math.sin(T*1.3+s.t);x.globalAlpha=tw*.8;x.fillStyle='#fff';
+  x.fillRect(((s.x-mx*.02*s.r)%1+1)%1*W,((s.y-my*.02*s.r)%1+1)%1*H,s.r*D,s.r*D)}
+ x.globalAlpha=1;
+ const vh=innerHeight*D,cx=W/2+mx*30*D,cy=Math.max(vh*.22,130*D)+my*20*D,R=Math.min(W,vh)*.085,tilt=.16;
+ // Glühen
+ let g=x.createRadialGradient(cx,cy,R*.8,cx,cy,R*7);
+ g.addColorStop(0,'rgba(233,170,90,.28)');g.addColorStop(.35,'rgba(160,90,30,.08)');g.addColorStop(1,'rgba(0,0,0,0)');
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.globalCompositeOperation='lighter';
+ const pts=disk.map(p=>{const a=p.a+T*.35/p.r;return{p,a,x:cx+Math.cos(a)*p.r*R,y:cy+Math.sin(a)*p.r*R*tilt,front:Math.sin(a)>0}});
+ const dot=(q,alpha)=>{const p=q.p,heat=1-(p.r-1.35)/3.4;x.globalAlpha=alpha*heat*(.35+.65*p.w);
+  x.fillStyle=heat>.7?'#fff1d6':heat>.4?'#f3c27e':'#c9772f';x.beginPath();x.arc(q.x,q.y,p.s*D*(.6+heat),0,6.283);x.fill()};
+ // Rückseite der Scheibe + gelinster Bogen über dem Loch
+ for(const q of pts)if(!q.front)dot(q,.55);
+ for(let i=0;i<3;i++){x.globalAlpha=[.5,.22,.1][i];x.strokeStyle=['#ffe9c8','#f0b56a','#c9772f'][i];x.lineWidth=R*[.08,.22,.5][i];
+  x.beginPath();x.ellipse(cx,cy,R*1.55,R*1.25,0,Math.PI*1.04,Math.PI*1.96);x.stroke();
+  x.beginPath();x.ellipse(cx,cy,R*1.5,R*1.15,0,Math.PI*.1,Math.PI*.9);x.globalAlpha*=.5;x.stroke()}
+ // Photonenring
+ x.globalAlpha=1;
+ g=x.createRadialGradient(cx,cy,R*.92,cx,cy,R*1.35);
+ g.addColorStop(0,'rgba(255,240,215,0)');g.addColorStop(.18,'rgba(255,236,205,.95)');g.addColorStop(.4,'rgba(240,180,100,.35)');g.addColorStop(1,'rgba(0,0,0,0)');
+ x.fillStyle=g;x.beginPath();x.arc(cx,cy,R*1.35,0,6.283);x.fill();
+ x.globalCompositeOperation='source-over';
+ x.fillStyle='#000';x.beginPath();x.arc(cx,cy,R,0,6.283);x.fill();
+ x.globalCompositeOperation='lighter';
+ // Vorderseite der Scheibe über dem Loch
+ for(const q of pts)if(q.front)dot(q,.9);
+ // heller Streifen
+ g=x.createLinearGradient(cx-R*5,0,cx+R*5,0);
+ g.addColorStop(0,'rgba(240,170,90,0)');g.addColorStop(.5,'rgba(255,235,200,.55)');g.addColorStop(1,'rgba(240,170,90,0)');
+ x.fillStyle=g;x.globalAlpha=1;x.fillRect(cx-R*5,cy-R*.05,R*10,R*.1);
+ x.globalCompositeOperation='source-over';x.globalAlpha=1;
 }
 requestAnimationFrame(frame);
 </script>
