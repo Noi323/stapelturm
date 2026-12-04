@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stapelturm</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#12141c;color:#fff}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+.hud{position:fixed;left:0;right:0;text-align:center;pointer-events:none}
+#score{top:24px;font-size:64px;font-weight:800}
+#best{top:104px;opacity:.6}
+#msg{bottom:32px;font-size:18px;padding:0 16px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Stapelturm Spielfeld"></canvas>
+<div class="hud" id="score">0</div>
+<div class="hud" id="best"></div>
+<div class="hud" id="msg"></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const $=id=>document.getElementById(id);
+const H=32,BASE=220,W=420;
+let blocks,cur,falling,score,state,cam,flash,best=0;
+try{best=+localStorage.getItem('stapelturm')||0}catch(e){}
+function reset(){blocks=[{x:(W-BASE)/2,w:BASE}];falling=[];score=0;cam=0;flash=0;state='start';spawn();ui('Klick oder Leertaste: Start')}
+function spawn(){const w=blocks[blocks.length-1].w;cur={x:0,w,dir:1,speed:Math.min(170+score*8,460)}}
+function ui(m){$('score').textContent=score;$('best').textContent='Rekord: '+best;if(m!==undefined)$('msg').textContent=m}
+function press(){
+ if(state==='over'){if(performance.now()-overAt>500)reset();return}
+ if(state==='start'){state='run';ui('Block im richtigen Moment ablegen');return}
+ const p=blocks[blocks.length-1],y=blocks.length;
+ let l=Math.max(cur.x,p.x),r=Math.min(cur.x+cur.w,p.x+p.w);
+ if(r<=l){falling.push({x:cur.x,w:cur.w,y,v:0});cur=null;end();return}
+ if(Math.abs(cur.x-p.x)<5){l=p.x;r=p.x+p.w;flash=1;ui('Perfekt!')}
+ else{const cx=cur.x<p.x?cur.x:r;falling.push({x:cx,w:cur.w-(r-l),y,v:0});ui('')}
+ blocks.push({x:l,w:r-l});score++;
+ if(score>best){best=score;try{localStorage.setItem('stapelturm',best)}catch(e){}}
+ spawn();ui();
+}
+let overAt=0;
+function end(){state='over';overAt=performance.now();ui('Vorbei! '+score+' Blöcke. Klick für neue Runde')}
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(!e.repeat)press()}});
+c.addEventListener('pointerdown',press);
+function resize(){const d=devicePixelRatio||1;c.width=innerWidth*d;c.height=innerHeight*d}
+addEventListener('resize',resize);resize();
+function draw(bx,w,i,s,ox,floor){const y=floor-(i+1)*H*s+cam*s;x.fillStyle=`hsl(${(200+i*9)%360} 70% 60%)`;x.fillRect(ox+bx*s,y,w*s,H*s-2)}
+let last=performance.now();
+function loop(t){
+ const dt=Math.min((t-last)/1000,.033);last=t;
+ if(state==='run'&&cur){cur.x+=cur.dir*cur.speed*dt;if(cur.x+cur.w>W){cur.x=W-cur.w;cur.dir=-1}if(cur.x<0){cur.x=0;cur.dir=1}}
+ cam+=(Math.max(0,(blocks.length-7)*H)-cam)*Math.min(1,dt*6);
+ const s=Math.min(c.width/W,c.height/640),ox=(c.width-W*s)/2,floor=c.height-90*s;
+ x.clearRect(0,0,c.width,c.height);
+ blocks.forEach((b,i)=>draw(b.x,b.w,i,s,ox,floor));
+ if(cur)draw(cur.x,cur.w,blocks.length,s,ox,floor);
+ for(const f of falling){f.v+=900*dt;f.y-=f.v*dt/H;draw(f.x,f.w,f.y,s,ox,floor)}
+ falling=falling.filter(f=>f.y>-30);
+ if(flash>0){x.fillStyle=`rgba(255,255,255,${flash*.15})`;x.fillRect(0,0,c.width,c.height);flash-=dt*4}
+ requestAnimationFrame(loop);
+}
+reset();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
